@@ -6,7 +6,8 @@ import { isolateObjectProperty } from './isolateObjectProperty.js'
 export type DocumentMatchingWhereExistsArgs = {
   collection: string
   /**
-   * When true, also matches documents whose value only exists in a draft version. A versioned
+   * When true, matches documents whose value exists in their latest draft version as well as
+   * documents whose persisted row still holds the value after a draft changed it. A versioned
    * collection keeps draft data in `_versions`, which the main-collection query — and the unique
    * index — would miss.
    */
@@ -41,19 +42,29 @@ export const documentMatchingWhereExists = async ({
 
   const includeTrashed = Boolean(req.payload.collections[collection]?.config.trash)
 
-  const { docs } = await req.payload.find({
-    collection,
-    depth: 0,
-    disableErrors: true,
-    draft: Boolean(draftsEnabled),
-    limit: 2,
-    locale,
-    overrideAccess,
-    pagination: false,
-    req: queryReq,
-    trash: includeTrashed,
-    where,
-  })
+  const findMatch = async (draft: boolean): Promise<boolean> => {
+    const { docs } = await req.payload.find({
+      collection,
+      depth: 0,
+      disableErrors: true,
+      draft,
+      limit: 2,
+      locale,
+      overrideAccess,
+      pagination: false,
+      req: queryReq,
+      trash: includeTrashed,
+      where,
+    })
 
-  return docs.some((doc) => doc.id !== id)
+    return docs.some((doc) => doc.id !== id)
+  }
+
+  // A draft can replace the value while the persisted row keeps the old one, so a draft-only query
+  // is not enough to tell whether the value is still taken.
+  if (draftsEnabled && (await findMatch(true))) {
+    return true
+  }
+
+  return findMatch(false)
 }

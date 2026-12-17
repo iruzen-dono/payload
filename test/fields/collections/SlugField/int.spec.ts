@@ -931,6 +931,105 @@ test.suite('Slug fields', { config: '../../config.ts', resetBetweenTests: false 
         })
         expect(afterPublish.slug).toBe('draft-one')
       })
+
+      test('should skip a fallback slug still held by the persisted document after its draft was renamed', async ({
+        payload,
+      }) => {
+        const first = await payload.create({
+          collection: 'slug-autosave',
+          draft: true,
+          data: {},
+          overrideAccess: true,
+        })
+        created.push(first.id)
+        expect(first.slug).toBe('slug-autosave-1')
+
+        // Autosaving a title renames the slug in the latest draft, while the persisted document
+        // still holds the fallback slug.
+        await payload.update({
+          collection: 'slug-autosave',
+          id: first.id,
+          draft: true,
+          data: { slug: 'Portugal', title: 'Portugal' },
+          overrideAccess: true,
+        })
+
+        const draft = await payload.findByID({
+          collection: 'slug-autosave',
+          id: first.id,
+          draft: true,
+          overrideAccess: true,
+        })
+        expect(draft.slug).toBe('portugal')
+
+        const persisted = await payload.findByID({
+          collection: 'slug-autosave',
+          id: first.id,
+          draft: false,
+          overrideAccess: true,
+        })
+        expect(persisted.slug).toBe('slug-autosave-1')
+
+        const second = await payload.create({
+          collection: 'slug-autosave',
+          draft: true,
+          data: {},
+          overrideAccess: true,
+        })
+        created.push(second.id)
+        expect(second.slug).toBe('slug-autosave-2')
+      })
+
+      test('should skip a localized fallback slug still held by the persisted document after its draft was renamed', async ({
+        payload,
+      }) => {
+        const first = await payload.create({
+          collection: 'slug-autosave',
+          draft: true,
+          data: {},
+          locale: 'en',
+          overrideAccess: true,
+        })
+        created.push(first.id)
+        expect(first.localizedSlug).toBe('slug-autosave-1')
+
+        await payload.update({
+          collection: 'slug-autosave',
+          id: first.id,
+          draft: true,
+          data: { localizedSlug: 'Portugal', localizedTitle: 'Portugal' },
+          locale: 'en',
+          overrideAccess: true,
+        })
+
+        const draft = await payload.findByID({
+          collection: 'slug-autosave',
+          id: first.id,
+          draft: true,
+          locale: 'en',
+          overrideAccess: true,
+        })
+        expect(draft.localizedSlug).toBe('portugal')
+
+        const persisted = await payload.findByID({
+          collection: 'slug-autosave',
+          id: first.id,
+          draft: false,
+          locale: 'en',
+          overrideAccess: true,
+        })
+        expect(persisted.localizedSlug).toBe('slug-autosave-1')
+
+        const second = await payload.create({
+          collection: 'slug-autosave',
+          draft: true,
+          data: {},
+          locale: 'en',
+          overrideAccess: true,
+        })
+        created.push(second.id)
+        expect(second.localizedSlug).toBe('slug-autosave-2')
+      })
     })
   })
 
