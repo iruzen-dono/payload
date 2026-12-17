@@ -21,6 +21,7 @@ import { DefaultDocumentIDType, Where } from 'payload'
 
 export const ProductsCollection: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
+  generateFrontendURL: ({ doc }) => (doc.slug ? `/products/${encodeURIComponent(doc.slug)}` : null),
   admin: {
     ...defaultCollection?.admin,
     defaultColumns: ['title', 'enableVariants', '_status', 'variants.variants'],

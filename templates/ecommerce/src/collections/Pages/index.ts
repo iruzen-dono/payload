@@ -23,6 +23,11 @@ import { revalidatePage, revalidateDelete } from './hooks/revalidatePage'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
+  generateFrontendURL: ({ doc }) => {
+    if (!doc.slug) return null
+
+    return doc.slug === 'home' ? '/' : `/${encodeURIComponent(doc.slug)}`
+  },
   access: {
     create: adminOnly,
     delete: adminOnly,
